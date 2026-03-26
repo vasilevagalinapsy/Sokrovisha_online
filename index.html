@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сокровища Души</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #f5efe2;
+    min-height: 100vh;
+    color: #3a2a10;
+  }
+
+  /* PALETTE */
+  :root {
+    --cream: #f5efe2;
+    --cream-card: #fdf9f0;
+    --cream-dark: #e8dfc8;
+    --gold: #b08840;
+    --gold-rich: #8a6428;
+    --gold-pale: #d4b878;
+    --gold-faint: #e8d8a8;
+    --brown: #3a2a10;
+    --brown-mid: #7a5a28;
+    --brown-pale: #a88048;
+    --rose: #c08878;
+    --sage: #7a9878;
+    --taupe: #9a8a78;
+  }
+
+  /* SCREEN SYSTEM */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  /* ── INTRO SCREEN */
+  #intro { background: var(--cream); padding: 40px 20px; text-align: center; }
+  .logo-gem { font-size: 52px; margin-bottom: 16px; }
+  .game-title {
+    font-size: clamp(28px, 6vw, 52px);
+    color: var(--gold-rich);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .game-subtitle {
+    font-size: 16px;
+    color: var(--brown-pale);
+    font-style: italic;
+    margin-bottom: 40px;
+  }
+  .ornament-line {
+    display: flex; align-items: center; gap: 12px;
+    justify-content: center; margin: 20px auto;
+  }
+  .ornament-line::before, .ornament-line::after {
+    content: ''; flex: 1; max-width: 100px;
+    height: 1px; background: var(--gold-pale);
+  }
+  .diamond-sm {
+    width: 8px; height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    flex-shrink: 0;
+  }
+  .btn-primary {
+    background: var(--gold-rich);
+    color: var(--cream);
+    border: none;
+    padding: 16px 48px;
+    font-family: Georgia, serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    margin-top: 16px;
+  }
+  .btn-primary:hover { background: var(--gold); transform: translateY(-1px); }
+  .intro-rules {
+    max-width: 460px;
+    background: var(--cream-card);
+    border: 1px solid var(--gold-faint);
+    border-radius: 4px;
+    padding: 24px 32px;
+    text-align: left;
+    margin: 24px auto;
+  }
+  .intro-rules h3 { font-size: 13px; letter-spacing: 2px; color: var(--gold); text-transform: uppercase; margin-bottom: 14px; }
+  .intro-rules p { font-size: 14px; color: var(--brown-mid); line-height: 1.7; margin-bottom: 8px; }
+  .deck-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .deck-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--brown-mid); }
+  .deck-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── GAME SCREEN */
+  #game {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--cream);
+  }
+
+  .game-header {
+    background: var(--cream-card);
+    border-bottom: 1px solid var(--gold-faint);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .game-header-title { font-size: 18px; color: var(--gold-rich); letter-spacing: 3px; text-transform: uppercase; }
+  .player-info { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .cell-badge {
+    font-size: 12px; color: var(--brown-pale);
+    background: var(--cream-dark);
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  .game-body {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    flex: 1;
+    min-height: calc(100vh - 64px);
+  }
+
+  /* ── BOARD */
+  .board-wrap {
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board {
+    width: 100%;
+    max-width: 700px;
+    aspect-ratio: 4/3;
+    position: relative;
+    border: 1.5px solid var(--gold-pale);
+    border-radius: 8px;
+    background: var(--cream-card);
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+  }
+
+  .board::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px solid rgba(176,136,64,0.25);
+    border-radius: 5px;
+    pointer-events: none;
+  }
+
+  /* Center area */
+  .board-center {
+    grid-column: 2 / 9;
+    grid-row: 2 / 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(176,136,64,0.2);
+    border-radius: 4px;
+    background: var(--cream);
+    margin: 4px;
+    padding: 12px;
+    text-align: center;
+    position: relative;
+  }
+  .center-rings {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .center-rings svg { position: absolute; width: 90%; height: 90%; }
+  .board-center-content { position: relative; z-index: 1; }
+  .board-center h2 { font-size: clamp(14px, 2.5vw, 22px); color: var(--gold-rich); letter-spacing: 3px; text-transform: uppercase; }
+  .board-center p { font-size: clamp(10px, 1.5vw, 13px); color: var(--brown-pale); font-style: italic; margin-top: 4px; }
+
+  /* CELLS */
+  .cell {
+    border: 1px solid rgba(176,136,64,0.2);
+    margin: 3px;
+    border-radius: 5px;
+    background: var(--cream-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 2px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s;
+    overflow: hidden;
+  }
+  .cell:hover { transform: scale(1.03); }
+  .cell-top {
+    width: 100%;
+    text-align: center;
+    font-size: clamp(9px, 1.2vw, 12px);
+    font-weight: bold;
+    font-family: Arial, sans-serif;
+    color: white;
+    padding: 2px 0;
+    border-radius: 3px 3px 0 0;
+    margin: -3px -2px 0;
+    width: calc(100% + 4px);
+  }
+  .cell-num {
+    font-size: clamp(10px, 1.5vw, 13px);
+    color: var(--brown-pale);
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+  }
+  .cell-name {
+    font-size: clamp(7px, 1vw, 10px);
+    color: var(--brown-mid);
+    text-align: center;
+    line-height: 1.2;
+    font-family: Arial, sans-serif;
+    padding: 0 1px;
+  }
+  .cell-type-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-bottom: 2px;
+  }
+  .cell.active-cell {
+    box-shadow: 0 0 0 2px var(--gold);
+    transform: scale(1.06);
+  }
+  .cell.active-cell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(176,136,64,0.08);
+    border-radius: 4px;
+  }
+
+  /* Player piece */
+  .player-piece {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 2px solid var(--gold-rich);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    z-index: 10;
+    transition: all 0.4s ease;
+  }
+
+  /* ── SIDE PANEL */
+  .side-panel {
+    background: var(--cream-card);
+    border-left: 1px solid var(--gold-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow-y: auto;
+  }
+
+  .panel-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--gold-faint);
+  }
+  .panel-section h3 {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  /* Dice */
+  .dice-area { text-align: center; }
+  .dice {
+    width: 64px; height: 64px;
+    border: 2px solid var(--gold-pale);
+    border-radius: 8px;
+    background: var(--cream);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-family: Arial;
+    color: var(--gold-rich);
+    font-weight: bold;
+    margin: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .dice:hover { border-color: var(--gold); transform: scale(1.05); }
+  .dice.rolling { animation: roll 0.5s ease; }
+  @keyframes roll {
+    0%,100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-15deg) scale(0.9); }
+    75% { transform: rotate(15deg) scale(0.9); }
+  }
+  .dice-hint { font-size: 12px; color: var(--brown-pale); font-style: italic; margin-top: 6px; }
+
+  .btn-roll {
+    background: var(--gold-rich);
+    color: var(--cream);
+    border: none;
+    padding: 10px 28px;
+    font-family: Georgia, serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    width: 100%;
+    margin-top: 8px;
+    text-transform: uppercase;
+  }
+  .btn-roll:hover { background: var(--gold); }
+  .btn-roll:disabled { background: var(--cream-dark); color: var(--brown-pale); cursor: default; }
+
+  /* Current cell info */
+  .cell-info-box {
+    background: var(--cream);
+    border: 1px solid var(--gold-faint);
+    border-radius: 4px;
+    padding: 12px 14px;
+  }
+  .cell-info-num { font-size: 11px; color: var(--brown-pale); margin-bottom: 4px; letter-spacing: 1px; }
+  .cell-info-name { font-size: 16px; color: var(--gold-rich); margin-bottom: 4px; }
+  .cell-info-type { font-size: 11px; letter-spacing: 1px; }
+
+  /* Card */
+  .card-display {
+    background: var(--cream);
+    border: 1.5px solid var(--gold-pale);
+    border-radius: 6px;
+    padding: 18px 16px;
+    position: relative;
+  }
+  .card-display::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(176,136,64,0.2);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .card-deck-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .card-question {
+    font-size: 15px;
+    color: var(--brown);
+    line-height: 1.6;
+    text-align: center;
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+  .card-divider {
+    display: flex; align-items: center; gap: 8px;
+    margin: 12px 0;
+  }
+  .card-divider::before, .card-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--gold-faint);
+  }
+  .card-task-label {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 6px; text-align: center;
+  }
+  .card-task {
+    font-size: 13px; color: var(--brown-mid); line-height: 1.6;
+    text-align: center;
+  }
+  .btn-next {
+    background: transparent;
+    border: 1px solid var(--gold-pale);
+    color: var(--brown-mid);
+    padding: 8px 20px;
+    font-family: Georgia, serif;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    width: 100%;
+    margin-top: 12px;
+    letter-spacing: 1px;
+  }
+  .btn-next:hover { background: var(--gold-faint); border-color: var(--gold); }
+
+  /* Action cell */
+  .action-box {
+    background: var(--cream);
+    border: 1px solid var(--gold-faint);
+    border-radius: 4px;
+    padding: 14px;
+    text-align: center;
+  }
+  .action-icon { font-size: 28px; margin-bottom: 8px; }
+  .action-text { font-size: 14px; color: var(--brown-mid); line-height: 1.6; font-style: italic; }
+
+  /* Progress */
+  .progress-bar {
+    width: 100%; height: 4px;
+    background: var(--cream-dark);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .progress-label { font-size: 11px; color: var(--brown-pale); margin-top: 4px; text-align: center; }
+
+  /* Cell type colors */
+  .type-gold    { background: #b08840; }
+  .type-depth   { background: #c08878; }
+  .type-action  { background: #7a9878; }
+  .type-gem     { background: #8a6848; }
+  .type-pause   { background: #9a8a78; }
+  .type-special { background: #b08840; }
+  .type-start   { background: #7a9878; }
+  .type-finish  { background: #a06848; }
+  .dot-gold    { background: #b08840; }
+  .dot-depth   { background: #c08878; }
+  .dot-action  { background: #7a9878; }
+  .dot-gem     { background: #8a6848; }
+  .dot-pause   { background: #9a8a78; }
+  .dot-special { background: #b08840; }
+  .dot-start   { background: #7a9878; }
+  .dot-finish  { background: #a06848; }
+
+  /* FINISH SCREEN */
+  #finish {
+    background: var(--cream);
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .finish-gem { font-size: 64px; margin-bottom: 20px; }
+  .finish-title { font-size: 36px; color: var(--gold-rich); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 12px; }
+  .finish-quote { font-size: 18px; color: var(--brown-mid); font-style: italic; max-width: 440px; margin: 0 auto 32px; line-height: 1.7; }
+  .finish-questions {
+    background: var(--cream-card);
+    border: 1px solid var(--gold-faint);
+    border-radius: 6px;
+    padding: 28px 36px;
+    max-width: 500px;
+    text-align: left;
+    margin: 0 auto 32px;
+  }
+  .finish-questions h3 { font-size: 12px; letter-spacing: 2px; color: var(--gold); text-transform: uppercase; margin-bottom: 16px; }
+  .finish-q { display: flex; gap: 12px; margin-bottom: 14px; font-size: 15px; color: var(--brown-mid); line-height: 1.6; }
+  .finish-q-num { color: var(--gold); flex-shrink: 0; font-weight: bold; }
+
+  /* CARD OVERLAY */
+  .card-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(58, 42, 16, 0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card-overlay.open { display: flex; }
+  .card-modal {
+    background: var(--cream-card);
+    border: 2px solid var(--gold-pale);
+    border-radius: 10px;
+    padding: 32px 28px;
+    max-width: 440px;
+    width: 100%;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-deck-label {
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    text-align: center; margin-bottom: 20px;
+  }
+  .modal-ornament {
+    display: flex; align-items: center; gap: 10px;
+    justify-content: center; margin: 16px 0;
+  }
+  .modal-ornament::before, .modal-ornament::after {
+    content: ''; flex: 1; height: 1px; background: var(--gold-faint);
+  }
+  .modal-question {
+    font-size: 20px; color: var(--brown);
+    line-height: 1.7; text-align: center;
+    font-style: italic; margin-bottom: 8px;
+  }
+  .modal-task-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); text-align: center; margin-bottom: 10px; }
+  .modal-task { font-size: 15px; color: var(--brown-mid); line-height: 1.7; text-align: center; }
+  .modal-close {
+    width: 100%; margin-top: 24px;
+    background: var(--gold-rich); color: var(--cream);
+    border: none; padding: 12px;
+    font-family: Georgia, serif; font-size: 14px;
+    letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: var(--gold); }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .game-body { grid-template-columns: 1fr; }
+    .side-panel { border-left: none; border-top: 1px solid var(--gold-faint); }
+    .board-wrap { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ INTRO SCREEN ══════════════════════════════════════════ -->
+<div class="screen active" id="intro">
+  <div class="logo-gem">♦</div>
+  <h1 class="game-title">Сокровища Души</h1>
+  <p class="game-subtitle">Трансформационная игра про ресурсы женщины</p>
+
+  <div class="ornament-line"><div class="diamond-sm"></div></div>
+
+  <div class="intro-rules">
+    <h3>Как играть</h3>
+    <p>Бросьте кубик и переместитесь на указанное количество клеток. Каждая клетка откроет карточку с вопросом или заданием. Отвечайте честно — письменно или вслух.</p>
+    <div class="deck-legend">
+      <div class="deck-item">
+        <div class="deck-dot" style="background:#b08840"></div>
+        <span><strong>Ресурс</strong> — вопросы про вашу силу</span>
+      </div>
+      <div class="deck-item">
+        <div class="deck-dot" style="background:#c08878"></div>
+        <span><strong>Глубина</strong> — честные вопросы</span>
+      </div>
+      <div class="deck-item">
+        <div class="deck-dot" style="background:#8a6848"></div>
+        <span><strong>Сокровище</strong> — подарки себе</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startGame()">Начать путь</button>
+</div>
+
+<!-- ══ GAME SCREEN ═══════════════════════════════════════════ -->
+<div class="screen" id="game">
+  <div class="game-header">
+    <span class="game-header-title">Сокровища Души</span>
+    <div class="player-info">
+      <span class="cell-badge" id="pos-badge">Клетка 1 · Начало пути</span>
+      <span class="cell-badge" id="step-badge">Шаг 1 из 22</span>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- BOARD -->
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="side-panel">
+      <!-- Dice -->
+      <div class="panel-section">
+        <h3>Бросить кубик</h3>
+        <div class="dice-area">
+          <div class="dice" id="dice" onclick="rollDice()">◆</div>
+          <p class="dice-hint" id="dice-hint">Нажмите на кубик</p>
+        </div>
+        <button class="btn-roll" id="btn-roll" onclick="rollDice()">Бросить</button>
+      </div>
+
+      <!-- Current cell -->
+      <div class="panel-section">
+        <h3>Текущая клетка</h3>
+        <div class="cell-info-box" id="cell-info">
+          <div class="cell-info-num">КЛЕТКА 1</div>
+          <div class="cell-info-name">Начало пути</div>
+          <div class="cell-info-type" style="color:var(--sage)">СТАРТ</div>
+        </div>
+        <div class="progress-bar" style="margin-top:12px">
+          <div class="progress-fill" id="progress" style="width:4.5%"></div>
+        </div>
+        <div class="progress-label" id="progress-label">1 / 22</div>
+      </div>
+
+      <!-- Card area -->
+      <div class="panel-section" id="card-section" style="display:none">
+        <h3>Карточка</h3>
+        <div id="card-content"></div>
+      </div>
+
+      <!-- Action area -->
+      <div class="panel-section" id="action-section" style="display:none">
+        <h3>Действие</h3>
+        <div id="action-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FINISH SCREEN ═════════════════════════════════════════ -->
+<div class="screen" id="finish">
+  <div class="finish-gem">♦</div>
+  <h2 class="finish-title">Я наполнена</h2>
+  <p class="finish-quote">«Ты искала сокровища — и нашла себя»</p>
+
+  <div class="finish-questions">
+    <h3>Подведи итог</h3>
+    <div class="finish-q"><span class="finish-q-num">1.</span> Одно слово — моё состояние сейчас?</div>
+    <div class="finish-q"><span class="finish-q-num">2.</span> Что стало главным открытием этой игры?</div>
+    <div class="finish-q"><span class="finish-q-num">3.</span> Одно действие, которое я сделаю на этой неделе?</div>
+  </div>
+
+  <button class="btn-primary" onclick="restartGame()">Сыграть снова</button>
+</div>
+
+<!-- ══ CARD MODAL ════════════════════════════════════════════ -->
+<div class="card-overlay" id="card-overlay" onclick="closeModal(event)">
+  <div class="card-modal" id="card-modal">
+    <div class="modal-deck-label" id="modal-deck"></div>
+    <div class="modal-ornament"><div class="diamond-sm"></div></div>
+    <div class="modal-question" id="modal-q"></div>
+    <div class="modal-ornament"><div class="diamond-sm"></div></div>
+    <div class="modal-task-label">Задание</div>
+    <div class="modal-task" id="modal-t"></div>
+    <button class="modal-close" onclick="closeModal()">Принять и продолжить</button>
+  </div>
+</div>
+
+<script>
+const CELLS = [
+  {num:1,  name:'Начало пути',      type:'start',   label:'СТАРТ'},
+  {num:2,  name:'Моё тело',         type:'gold',    label:'РЕСУРС'},
+  {num:3,  name:'Я устала',         type:'depth',   label:'ГЛУБИНА'},
+  {num:4,  name:'Моя сила',         type:'action',  label:'ДЕЙСТВИЕ'},
+  {num:5,  name:'Мои близкие',      type:'gold',    label:'РЕСУРС'},
+  {num:6,  name:'Сравнение',        type:'depth',   label:'ГЛУБИНА'},
+  {num:7,  name:'Творчество',       type:'gold',    label:'РЕСУРС'},
+  {num:8,  name:'Критик',           type:'depth',   label:'ГЛУБИНА'},
+  {num:9,  name:'Моя радость',      type:'gold',    label:'РЕСУРС'},
+  {num:10, name:'Стоп',             type:'pause',   label:'ПАУЗА'},
+  {num:11, name:'Тишина внутри',    type:'gold',    label:'РЕСУРС'},
+  {num:12, name:'Центр',            type:'special', label:'ОСОБАЯ'},
+  {num:13, name:'Изобилие',         type:'gold',    label:'РЕСУРС'},
+  {num:14, name:'Мой страх',        type:'depth',   label:'ГЛУБИНА'},
+  {num:15, name:'Моя суть',         type:'action',  label:'ДЕЙСТВИЕ'},
+  {num:16, name:'Одиночество',      type:'depth',   label:'ГЛУБИНА'},
+  {num:17, name:'Опора на себя',    type:'gold',    label:'РЕСУРС'},
+  {num:18, name:'Поддержка',        type:'gem',     label:'СОКРОВИЩЕ'},
+  {num:19, name:'Моя мечта',        type:'action',  label:'ДЕЙСТВИЕ'},
+  {num:20, name:'Сомнение',         type:'depth',   label:'ГЛУБИНА'},
+  {num:21, name:'Спасибо',          type:'gem',     label:'СОКРОВИЩЕ'},
+  {num:22, name:'Я наполнена',      type:'finish',  label:'ФИНИШ'},
+];
+
+// Grid positions: [col, row] 0-indexed, 9 cols x 4 rows
+const POS = {};
+for(let i=0;i<9;i++) POS[i+1]=[i,3];   // bottom row →
+POS[10]=[8,2]; POS[11]=[8,1];            // right col ↓  (reversed because bottom is row3)
+for(let i=0;i<9;i++) POS[12+i]=[8-i,0]; // top row ←
+POS[21]=[0,1]; POS[22]=[0,2];            // left col ↑
+
+// Wait — let me fix: I want Start=1 at bottom-left going right, then up right side, then across top, then down left
+// bottom row left→right: 1-9 at row=3
+// right col top (row2, row1): 10,11
+// top row right→left: 12-20 at row=0
+// left col (row1, row2): 21, 22
+// This is already correct above. Good.
+
+const GOLD_CARDS = [
+  {q:"Что прямо сейчас даёт тебе энергию?", t:"Запиши 3 источника своей энергии — большие и маленькие"},
+  {q:"Вспомни момент, когда ты чувствовала себя живой и наполненной. Что тогда происходило?", t:"Опиши это состояние в 2–3 словах и запиши как ориентир"},
+  {q:"Какие 3 твоих таланта ты считаешь само собой разумеющимися?", t:"Запиши их и напиши, как каждый помогает тебе в жизни"},
+  {q:"Как твоё тело сигналит, что ты в ресурсе?", t:"Нарисуй силуэт и отметь точки, где живёт твоя сила"},
+  {q:"Какая женщина тебя вдохновляет — и чем она похожа на тебя?", t:"Запиши одно её качество, которое есть и в тебе"},
+  {q:"Что даёт тебе ощущение покоя?", t:"Составь список из 5 вещей, которые восстанавливают тебя"},
+  {q:"Какой ресурс ты сейчас недооцениваешь в себе?", t:"Напиши себе одно предложение — как говоришь подруге о её силе"},
+  {q:"За что ты благодарна своему телу?", t:"Напиши 5 благодарностей телу — за конкретные вещи"},
+  {q:"Кто из людей в твоей жизни наполняет тебя?", t:"Напиши имена и — что именно ты получаешь от каждого"},
+  {q:"Какое твоё качество помогло тебе пройти через самое трудное?", t:"Дай этому качеству имя и запиши, когда оно тебе пригодится снова"},
+  {q:"Что ты умеешь делать по-своему, уникально?", t:"Запиши 3 вещи, которые получаются только у тебя"},
+  {q:"Что приносит тебе радость без причины?", t:"Сделай прямо сейчас что-то маленькое из этого списка"},
+  {q:"Что ты любишь в себе прямо сейчас?", t:"Напиши 3 вещи и прочитай их вслух"},
+  {q:"Где в твоей жизни уже есть изобилие?", t:"Напиши 5 доказательств того, что жизнь тебя поддерживает"},
+  {q:"Какой маленький ежедневный ритуал восстанавливает тебя?", t:"Придумай один новый ритуал — когда именно будешь его делать"},
+];
+
+const DEPTH_CARDS = [
+  {q:"Что сейчас забирает твою энергию?", t:"Раздели лист: «могу изменить» и «отпускаю». Распредели по ним"},
+  {q:"Какой страх чаще всего останавливает тебя?", t:"Напиши: что случится, если ты всё равно сделаешь то, чего боишься"},
+  {q:"Где ты говоришь «да», когда внутри звучит «нет»?", t:"Напиши одно «нет», которое ты готова сказать на этой неделе"},
+  {q:"Что ты делаешь через силу, хотя давно пора остановиться?", t:"Напиши одно действие, которое ты готова остановить или уменьшить"},
+  {q:"В чём ты слишком строга к себе?", t:"Перепиши свою самокритику в форме заботливого совета подруге"},
+  {q:"Что ты стараешься не замечать в себе?", t:"Напиши одно предложение принятия этой части себя"},
+  {q:"Где ты ждёшь разрешения от других, чтобы жить так, как хочешь?", t:"Напиши себе это разрешение сама — прямо сейчас"},
+  {q:"Какую маску тяжелее всего носить каждый день?", t:"Напиши, что ты хотела бы сказать, когда снимаешь эту маску"},
+  {q:"Кому ты не можешь простить — и что это стоит тебе?", t:"Напиши одно предложение — не для того человека, а для себя"},
+  {q:"Что значит «быть хорошей» — и чьё это требование?", t:"Напиши своё собственное определение «быть собой»"},
+  {q:"Что ты откладываешь — и почему «ещё не время»?", t:"Запиши один маленький шаг, который можно сделать уже сегодня"},
+  {q:"Какую боль ты носишь в себе уже давно?", t:"Напиши ей одно слово — то, что она ждёт от тебя услышать"},
+];
+
+const GEM_CARDS = [
+  {q:"За что ты гордишься собой прямо сейчас?", t:"Напиши 3 своих достижения, которые обычно не считаешь важными"},
+  {q:"", t:"Продолжи фразу «Я разрешаю себе...» — напиши 5 продолжений и прочитай вслух"},
+  {q:"", t:"Придумай один конкретный ритуал заботы о себе на эту неделю. Запиши когда, где и как"},
+  {q:"Что ты хочешь отпустить?", t:"Напиши это, скомкай листок и выброси — физически"},
+  {q:"", t:"Напиши себе письмо поддержки — три предложения от лучшей подруги"},
+  {q:"", t:"Загадай желание и запиши его как уже случившееся: «Я уже...» — и почувствуй это телом"},
+  {q:"Что стало твоим главным открытием в этой игре?", t:"Запиши одним словом и одним предложением"},
+  {q:"", t:"Скажи вслух «Спасибо за честность» и напиши — за что именно ты себя благодаришь"},
+];
+
+const ACTION_TEXTS = {
+  1:  {icon:'✦', text:'Скажи вслух: что ты чувствуешь прямо сейчас — одним словом'},
+  4:  {icon:'✦', text:'Назови вслух 3 своих сильных качества'},
+  9:  {icon:'✦', text:'Назови 3 вещи, которые тебя радуют'},
+  10: {icon:'◇', text:'Пропуск хода. Сделай 3 глубоких вдоха и выдоха. Просто побудь с собой.'},
+  12: {icon:'♦', text:'Закрой глаза на 1 минуту. Скажи вслух одно слово-послание себе.'},
+  15: {icon:'✦', text:'Скажи себе вслух один комплимент — внешности, характеру или поступку'},
+  19: {icon:'✦', text:'Расскажи о своей мечте — 2 минуты. Подробно, в деталях, в настоящем времени.'},
+  22: {icon:'♦', text:'Скажи: что изменилось после этой игры? Одно слово.'},
+};
+
+let currentPos = 1;
+let goldIdx = 0, depthIdx = 0, gemIdx = 0;
+let rolled = false;
+
+function shuffle(arr) {
+  let a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+let goldDeck, depthDeck, gemDeck;
+
+function startGame() {
+  goldDeck  = shuffle(GOLD_CARDS);
+  depthDeck = shuffle(DEPTH_CARDS);
+  gemDeck   = shuffle(GEM_CARDS);
+  goldIdx=0; depthIdx=0; gemIdx=0;
+  currentPos = 1;
+  rolled = false;
+  buildBoard();
+  updateUI();
+  document.getElementById('intro').classList.remove('active');
+  document.getElementById('game').classList.add('active');
+}
+
+function restartGame() {
+  document.getElementById('finish').classList.remove('active');
+  startGame();
+}
+
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(4,1fr);width:100%;height:100%;position:absolute;inset:0;';
+
+  // Center
+  const center = document.createElement('div');
+  center.className = 'board-center';
+  center.style.cssText = 'grid-column:2/9;grid-row:2/4;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(176,136,64,0.2);border-radius:4px;background:var(--cream);margin:4px;padding:12px;text-align:center;position:relative;';
+  center.innerHTML = `
+    <svg style="position:absolute;width:85%;height:85%;top:7%;left:7.5%;pointer-events:none" viewBox="0 0 200 150">
+      <circle cx="100" cy="75" r="68" fill="none" stroke="rgba(176,136,64,0.1)" stroke-width="1"/>
+      <circle cx="100" cy="75" r="52" fill="none" stroke="rgba(176,136,64,0.15)" stroke-width="1"/>
+      <circle cx="100" cy="75" r="36" fill="none" stroke="rgba(176,136,64,0.2)" stroke-width="1"/>
+    </svg>
+    <div style="position:relative;z-index:1">
+      <div style="font-size:clamp(12px,2.2vw,20px);color:var(--gold-rich);letter-spacing:3px;text-transform:uppercase;font-family:Georgia,serif">Сокровища Души</div>
+      <div style="font-size:clamp(8px,1.2vw,11px);color:var(--brown-pale);font-style:italic;margin-top:4px;font-family:Georgia,serif">Всё что тебе нужно — уже внутри тебя</div>
+    </div>
+  `;
+
+  // Place cells in grid
+  const cellEls = {};
+  CELLS.forEach(c => {
+    const [col, row] = POS[c.num];
+    const el = document.createElement('div');
+    el.className = `cell`;
+    el.id = `cell-${c.num}`;
+    el.style.cssText = `grid-column:${col+1};grid-row:${row+1};`;
+    el.innerHTML = `
+      <div class="cell-top type-${c.type}">${c.num}</div>
+      <div class="cell-name">${c.name.replace(' ','\n')}</div>
+      <div class="cell-type-dot dot-${c.type}"></div>
+    `;
+    el.onclick = () => showCellCard(c.num);
+    cellEls[c.num] = el;
+    grid.appendChild(el);
+  });
+
+  // Center cell (spans cols 2-8, rows 2-3)
+  center.style.gridColumn = '2/9';
+  center.style.gridRow = '2/4';
+  grid.appendChild(center);
+
+  board.appendChild(grid);
+}
+
+function updateUI() {
+  const cell = CELLS[currentPos - 1];
+  const pct = ((currentPos) / 22 * 100).toFixed(0);
+
+  // Highlight current cell
+  document.querySelectorAll('.cell').forEach(el => el.classList.remove('active-cell'));
+  const activeEl = document.getElementById(`cell-${currentPos}`);
+  if(activeEl) activeEl.classList.add('active-cell');
+
+  // Header badges
+  document.getElementById('pos-badge').textContent = `Клетка ${currentPos} · ${cell.name}`;
+  document.getElementById('step-badge').textContent = `Шаг ${currentPos} из 22`;
+
+  // Cell info
+  const colors = {gold:'var(--gold)',depth:'var(--rose)',action:'var(--sage)',gem:'var(--brown-pale)',pause:'var(--taupe)',special:'var(--gold)',start:'var(--sage)',finish:'var(--gold-rich)'};
+  document.getElementById('cell-info').innerHTML = `
+    <div class="cell-info-num">КЛЕТКА ${currentPos}</div>
+    <div class="cell-info-name">${cell.name}</div>
+    <div class="cell-info-type" style="color:${colors[cell.type]};letter-spacing:1px">${cell.label}</div>
+  `;
+
+  // Progress
+  document.getElementById('progress').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${currentPos} / 22`;
+
+  // Card / action section
+  document.getElementById('card-section').style.display = 'none';
+  document.getElementById('action-section').style.display = 'none';
+
+  showCellContent(currentPos);
+}
+
+function showCellContent(num) {
+  const cell = CELLS[num - 1];
+  const type = cell.type;
+
+  if(type === 'gold' || type === 'depth' || type === 'gem') {
+    document.getElementById('card-section').style.display = 'block';
+    let card, deckLabel, color;
+    if(type === 'gold') { card = goldDeck[goldIdx % goldDeck.length]; deckLabel = 'Колода Ресурс'; color = 'var(--gold)'; }
+    else if(type === 'depth') { card = depthDeck[depthIdx % depthDeck.length]; deckLabel = 'Колода Глубина'; color = 'var(--rose)'; }
+    else { card = gemDeck[gemIdx % gemDeck.length]; deckLabel = 'Колода Сокровище'; color = 'var(--brown-pale)'; }
+
+    document.getElementById('card-content').innerHTML = `
+      <div class="card-display">
+        <div class="card-deck-label" style="color:${color}">${deckLabel}</div>
+        ${card.q ? `<div class="card-question" style="font-size:14px">${card.q}</div>` : ''}
+        <div class="card-divider"><div class="diamond-sm" style="width:6px;height:6px;background:${color};opacity:0.6"></div></div>
+        <div class="card-task-label" style="color:${color}">Задание</div>
+        <div class="card-task">${card.t}</div>
+        <button class="btn-next" onclick="openCardModal(${num})">Открыть карточку ↗</button>
+      </div>
+    `;
+  } else {
+    document.getElementById('action-section').style.display = 'block';
+    const action = ACTION_TEXTS[num] || {icon:'✦', text:cell.name};
+    document.getElementById('action-content').innerHTML = `
+      <div class="action-box">
+        <div class="action-icon">${action.icon}</div>
+        <div class="action-text">${action.text}</div>
+      </div>
+    `;
+  }
+}
+
+function openCardModal(num) {
+  const cell = CELLS[num - 1];
+  const type = cell.type;
+  let card, deckLabel, color;
+  if(type === 'gold') { card = goldDeck[goldIdx % goldDeck.length]; deckLabel = '◆  Ресурс'; color = 'var(--gold)'; }
+  else if(type === 'depth') { card = depthDeck[depthIdx % depthDeck.length]; deckLabel = '◆  Глубина'; color = 'var(--rose)'; }
+  else { card = gemDeck[gemIdx % gemDeck.length]; deckLabel = '◆  Сокровище'; color = 'var(--brown-pale)'; }
+
+  document.getElementById('modal-deck').innerHTML = `<span style="color:${color};letter-spacing:3px">${deckLabel}</span>`;
+  document.getElementById('modal-q').textContent = card.q || '';
+  document.getElementById('modal-q').style.display = card.q ? 'block' : 'none';
+  document.getElementById('modal-t').textContent = card.t;
+  document.getElementById('card-overlay').classList.add('open');
+}
+
+function showCellCard(num) {
+  if(num !== currentPos) return;
+  openCardModal(num);
+}
+
+function closeModal(e) {
+  if(e && e.target !== document.getElementById('card-overlay') && e.type !== 'click') return;
+  if(e && e.currentTarget === document.getElementById('card-overlay') && e.target !== document.getElementById('card-overlay')) return;
+  document.getElementById('card-overlay').classList.remove('open');
+
+  // Advance card index
+  const cell = CELLS[currentPos - 1];
+  if(cell.type === 'gold') goldIdx++;
+  else if(cell.type === 'depth') depthIdx++;
+  else if(cell.type === 'gem') gemIdx++;
+
+  // Re-enable roll
+  rolled = false;
+  document.getElementById('btn-roll').disabled = false;
+  document.getElementById('dice-hint').textContent = 'Нажмите на кубик';
+}
+
+// Override: close only from button inside modal
+document.getElementById('card-overlay').addEventListener('click', function(e) {
+  if(e.target === this) {
+    // don't close on overlay click — user must press button
+  }
+});
+
+function rollDice() {
+  if(rolled) return;
+  const dice = document.getElementById('dice');
+  dice.classList.add('rolling');
+
+  let ticks = 0;
+  const interval = setInterval(() => {
+    const v = Math.ceil(Math.random()*6);
+    dice.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][v-1];
+    ticks++;
+    if(ticks > 8) {
+      clearInterval(interval);
+      dice.classList.remove('rolling');
+      const final = Math.ceil(Math.random()*6);
+      dice.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][final-1];
+      movePlayer(final);
+    }
+  }, 80);
+}
+
+function movePlayer(steps) {
+  rolled = true;
+  document.getElementById('btn-roll').disabled = true;
+  document.getElementById('dice-hint').textContent = `Выпало: ${steps}. Двигаемся...`;
+
+  let step = 0;
+  const interval = setInterval(() => {
+    step++;
+    currentPos++;
+    if(currentPos > 22) currentPos = 22;
+
+    // Update active cell highlight during movement
+    document.querySelectorAll('.cell').forEach(el => el.classList.remove('active-cell'));
+    const el = document.getElementById(`cell-${currentPos}`);
+    if(el) el.classList.add('active-cell');
+
+    if(step >= steps || currentPos >= 22) {
+      clearInterval(interval);
+      updateUI();
+
+      if(currentPos >= 22) {
+        setTimeout(() => showFinish(), 1500);
+      } else {
+        const cell = CELLS[currentPos - 1];
+        // For card types, show modal automatically
+        if(['gold','depth','gem'].includes(cell.type)) {
+          setTimeout(() => openCardModal(currentPos), 600);
+        } else {
+          document.getElementById('dice-hint').textContent = 'Выполни действие и бросай снова';
+          setTimeout(() => {
+            rolled = false;
+            document.getElementById('btn-roll').disabled = false;
+          }, 1200);
+        }
+      }
+    }
+  }, 220);
+}
+
+function showFinish() {
+  document.getElementById('game').classList.remove('active');
+  document.getElementById('finish').classList.add('active');
+}
+
+// Init: show only intro
+document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+document.getElementById('intro').classList.add('active');
+</script>
+</body>
+</html>
